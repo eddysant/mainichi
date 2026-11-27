@@ -433,6 +433,7 @@ is moved by hand on every publish. Check this list rather than assuming.
 | npm / packages | none — no `package.json`, no lockfile. The tools use Node built-ins only (`fs`, `path`). Keep it that way. |
 | Google Fonts | the `css2` URL names no version, so Google always serves the latest. The service worker caches the files per build, and every build retires the old cache. |
 | Service worker cache | `build.sh` stamps `sw.js` with the build time, so each deploy installs a new cache and deletes the old one. |
+| The app itself, on an installed phone | the page request is **network first** (`pageFirst` in `_sw.js`), with `no-cache` to get past GitHub Pages' ten-minute `max-age`, so a deploy shows on the first launch after it. Offline, or after 3 s with no answer, the cached copy opens. It was cache first, which made every update appear on the *second* launch — do not put the page back under the cache-first branch. |
 | GitHub Pages | GitHub's own builder serves `docs/`; there are no workflows to pin. |
 | **Artifact runtime contract** | **the one real pin, and it does not move by itself.** See below. |
 
