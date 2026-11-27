@@ -423,6 +423,35 @@ held in 2022 that embedding it without consent breaches the GDPR. For a personal
 one user it is academic; self-hosting the fonts or dropping them for the system stack
 already in the font list has been offered and not accepted.
 
+## Dependencies, and keeping them current
+
+There are almost none, on purpose, and each one that exists either updates itself or
+is moved by hand on every publish. Check this list rather than assuming.
+
+| dependency | how it stays current |
+| --- | --- |
+| npm / packages | none — no `package.json`, no lockfile. The tools use Node built-ins only (`fs`, `path`). Keep it that way. |
+| Google Fonts | the `css2` URL names no version, so Google always serves the latest. The service worker caches the files per build, and every build retires the old cache. |
+| Service worker cache | `build.sh` stamps `sw.js` with the build time, so each deploy installs a new cache and deletes the old one. |
+| GitHub Pages | GitHub's own builder serves `docs/`; there are no workflows to pin. |
+| **Artifact runtime contract** | **the one real pin, and it does not move by itself.** See below. |
+
+**Upgrading the artifact contract — do it on every publish.** The artifact runs the
+`window.claude` contract it was last published against; a plain republish keeps it. Each
+publish result reports the stored contract and the newest. When they differ:
+
+1. Load the `artifact-capabilities` skill; the newer version's `.d.ts` files are
+   extracted beside the pinned one.
+2. Diff the four surfaces this page calls — `claude.d.ts` (`use`), `user.d.ts`
+   (`id()`), `db.d.ts` (`doc()`, `get()`, `set()`, `exists`, `data()`) and
+   `downloads.d.ts` (`save()` and its error codes). New error codes get their own
+   sentence in `setupReminder()`; anything else falls back to the hosted link.
+3. Publish with `contract` set to the exact version you diffed (not `'latest'`, which
+   could land on one nobody has read), and with `capabilities` restated in full.
+
+Moved 0.2.89 → 0.2.99 on 2026-11-27: no call changed shape; `downloads` gained
+`host_unavailable`, now answered by name.
+
 ## Offered and not accepted — do not build unprompted
 
 - scaling the writing round with the streak, plus an English→Japanese recall direction

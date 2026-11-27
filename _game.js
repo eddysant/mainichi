@@ -1802,6 +1802,14 @@ function setupReminder(){
       }
       if(r.why==="declined"){ n.className="note"; n.textContent="Nothing saved."; return }
       if(r.why==="rate_limited"){ n.className="note"; n.textContent="One at a time — try that again in a moment."; return }
+      /* Some Claude apps cannot save files at all; retrying would end the same way. */
+      if(r.why==="host_unavailable"){
+        row.hidden=true; n.className="note";
+        n.innerHTML='This app can’t save files. Open this page in a browser, or set the alarm in the installed '
+          +'version — <a href="'+HOSTED+'" target="_blank" rel="noopener">'
+          +HOSTED.replace(/^https:\/\//,"").replace(/\/$/,"")+'</a>.';
+        return;
+      }
       /* Saves are off in this view: the installed copy hands over the .ics directly. */
       row.hidden=true;
       n.className="note";
