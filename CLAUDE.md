@@ -464,7 +464,8 @@ publish result reports the stored contract and the newest. When they differ:
    could land on one nobody has read), and with `capabilities` restated in full.
 
 Moved 0.2.89 → 0.2.99 on 2026-11-27: no call changed shape; `downloads` gained
-`host_unavailable`, now answered by name.
+`host_unavailable`, now answered by name. Moved 0.2.99 → 0.2.100 on 2026-12-02: all four
+surfaces identical.
 
 ## Offered and not accepted — do not build unprompted
 
