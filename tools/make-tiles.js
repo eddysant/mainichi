@@ -111,8 +111,8 @@ const ownNote=(end,tiles)=> end!=="ください" ? END_NOTE[end]
   : "ください asks for something politely — with a noun in front of it, that is the whole request.";
 const PART={"な":"describing",
   "は":"topic marker","を":"object marker","が":"subject marker","に":"to / at",
-  "へ":"toward","の":"of","と":"with","で":"by","も":"topic marker","から":"to / at",
-  "まで":"to / at","や":"with","か":"question"};
+  "へ":"toward","の":"of","と":"with","で":"by","も":"also","から":"from",
+  "まで":"until","や":"with","か":"question"};
 /* Words every sentence needs and the curriculum never teaches as vocabulary. */
 const FUNC={"わたし":["I","topic"],"これ":["this","subject"],"それ":["that","subject"],
   "あれ":["that","subject"],"この":["this","pointer"],"その":["that","pointer"],
@@ -302,7 +302,7 @@ function clause(text,k){
     tiles.push([verbish?surf[i]+end:surf[i], gloss, r]);
   });
   if(OWN[end]) tiles.push([end,"",OWN[end]]);
-  if(end==="です"||end==="でした") tiles.push([end,"","is / am"]);
+  if(end==="です"||end==="でした") tiles.push([end,"",end==="でした"?"was":"is / am"]);
   if(q) tiles.push(["か","","question"]);
   return {tiles,end,toks};
 }

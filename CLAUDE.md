@@ -178,6 +178,19 @@ Rules that follow from the same review:
   learner reported it "useless" once the romaji had faded: knowing characters one at a
   time is not reading a whole word at a glance, and the round is about word order, not
   decoding. Placed tiles keep their romaji too, so the finished sentence reads back.
+- **No tile repeats its own slot.** Particles and endings (を, です, ください) used to print
+  their role, word for word what the slot above says, so 39% of tiles were placed by
+  matching identical labels. They now print only kana and romaji, and a legend above the
+  puzzle says what each one does (`PARTICLES`, and `ENDINGS` for endings that mark no
+  word). The checker enforces both: no gloss equal to its role, and a legend line for
+  every tile without a meaning, in the generated puzzles and the hand-written ones.
+- **Katakana words wait until their katakana can be read.** Their romaji is nearly the
+  English answer (koohii → coffee), so a right answer proved nothing and pushed the word
+  out as "known". `aidedOnly(id)` parks such a word: introduced on its card, then left out
+  of review, the backlog, the catch-up and the flashback until `needsAid` clears. A
+  two-play ceiling was tried first and simulated at roughly half the pace (118 items by
+  day 180 against 201) because the capped words hogged the slots the characters needed;
+  parking keeps the pace (195) with nothing falsely known. Do not reintroduce the cap.
 - **A clue must never cost a mistake.** Round three used to reveal tile meanings on a
   wrong tap and the write round gave its hint after three slips. Both made failing the
   only way to be taught. Meanings are on the tiles from the start; the write round has an

@@ -302,6 +302,9 @@ h2{font-size:1.125rem;line-height:1.35}
 .read .ro{letter-spacing:.12em;margin-top:.1rem}
 .face .aid{font-size:.875rem;letter-spacing:.08em;color:var(--ink-soft)}
 .face .sub.gloss{font-family:var(--ui);font-size:.9375rem;color:var(--ink-soft)}
+.legend{display:flex;flex-direction:column;gap:.2rem;font-size:.8125rem;color:var(--ink-soft);line-height:1.45}
+.legend b.ja{font-family:var(--ja);font-weight:500;color:var(--ink);font-size:1rem}
+.legend i{font-style:normal;color:var(--ink-faint);font-size:.75rem;margin:0 .15rem 0 .3rem}
 .sent{font-family:var(--ja);font-size:1.125rem;line-height:1.6}
 .foot{text-align:center;font-size:.75rem;color:var(--ink-faint);line-height:1.6}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -373,6 +376,7 @@ h2{font-size:1.125rem;line-height:1.35}
     <div><div class="eyebrow">Round three · build the sentence</div><h2 id="bEn">I drink water.</h2></div>
     <div class="patt"><span class="patt-l">Pattern</span><span class="patt-v" id="bPattern"></span></div>
     <p class="note" id="bWhy"></p>
+    <div class="legend" id="bKey" hidden></div>
     <div class="slots" id="bSlots"></div>
     <div class="tray" id="bTray"></div>
     <p class="note" id="bNote"></p>

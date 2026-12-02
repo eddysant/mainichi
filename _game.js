@@ -63,7 +63,7 @@ const item=id=>{const n=orderOf(id);
    So intake follows the debt rather than the calendar, and the round grows a little when
    there is debt to clear. Taught slower, everything taught stays answerable: nothing now
    goes more than a fortnight past its date. */
-const backlogAt=n=>Object.keys(P.srs).filter(id=>known(id)&&P.srs[id].due<=n).length;
+const backlogAt=n=>Object.keys(P.srs).filter(id=>known(id)&&!aidedOnly(id)&&P.srs[id].due<=n).length;
 const EASE_AT=8, STOP_AT=20, SLOT_MIN=8, SLOT_MAX=12;
 const intakeFor=bl=>bl>=STOP_AT?0:bl>=EASE_AT?2:4;
 const slotsFor=bl=>Math.min(SLOT_MAX,SLOT_MIN+2*Math.floor(bl/EASE_AT));
@@ -216,7 +216,7 @@ function dueIdsAt(n){return Object.keys(P.srs).filter(k=>P.srs[k].due<=n).sort((
    passes, which at any real accuracy never happens, so items churned forever in the
    one-to-four-play boxes and the queue grew without bound. Dropping back a couple of
    boxes re-tests a lapse within days while leaving an item its history. */
-function grade(id,ok,soft){
+function grade(id,ok,soft,cap){
   const s=P.srs[id]||(P.srs[id]={box:0,due:0,seen:0});
   const down=()=>{s.box=Math.max(0,(s.box||0)-(soft?1:2))};
   if(run){
@@ -231,6 +231,7 @@ function grade(id,ok,soft){
     run.graded[id]=ok?"ok":"bad";
   }
   if(ok)s.box=Math.min(IV.length-1,s.box+1); else down();
+  if(cap!=null)s.box=Math.min(s.box,cap);
   s.seen=(s.seen||0)+1;
   s.due=P.plays+IV[s.box];
 }
@@ -313,6 +314,39 @@ function usageRoma(it){
 function exHtml(it,ex){
   const ro=needsAid(ex[0])?usageRoma(it):"";
   return '<span class="ja">'+esc(ex[0])+'</span>'+(ro?'<span class="ro">'+esc(ro)+'</span>':"")+esc(ex[1]);
+}
+
+/* ---- katakana words wait for katakana ----
+   While the katakana in a loanword cannot be read, its romaji is on screen, and that
+   romaji is nearly the English answer: koohii, terebi, kamera. A right answer proves
+   nothing, but it used to push the word out like any other, so by the time the katakana
+   could be read the word was weeks away and taken as known.
+   The first fix tried was a ceiling — such answers could not move the word past two
+   plays — and simulating it showed the cost: the capped words came back every other day
+   as near-free questions, took the slots the katakana characters needed, kept those
+   characters unreadable for longer, and roughly halved how much was learned by day 180
+   (118 items against 201). So a loanword is *parked* instead while any character in it
+   cannot be read: introduced on its card as usual, then left out of every review, the
+   backlog, the catch-up and the flashback until its characters are known, when it comes
+   back with no romaji and is tested for real. Same pace as before, nothing taken as known
+   that was never read (simulated: 195 items by day 180, and katakana read as fast).
+   A word already pushed out by free answers is pulled back to box CAP_AIDED, so it
+   returns promptly once readable; grading keeps the ceiling as a backstop. */
+const CAP_AIDED=2;
+const aidedOnly=id=>id[0]==="v"&&known(id)&&needsAid(id.slice(1));
+function clampAided(){
+  const now=P.plays||0;
+  /* Once per save: every loanword, readable or not. One whose katakana became readable
+     since keeps whatever box free answers gave it, and there is no telling those boxes
+     from earned ones — so they all come back within two plays and earn it again, once.
+     The cost of being wrong is a familiar word asked a little early. */
+  const all=!P.vClamped;
+  P.vClamped=1;
+  Object.keys(P.srs).forEach(id=>{
+    if(!(all?id[0]==="v"&&known(id):aidedOnly(id)))return;
+    const s=P.srs[id];
+    if((s.box||0)>CAP_AIDED){ s.box=CAP_AIDED; s.due=Math.min(s.due,now+IV[CAP_AIDED]); }
+  });
 }
 
 /* ---- round 2 questions ---- */
@@ -484,7 +518,8 @@ function renderGloss(back){
       const det=document.createElement("div"); det.className="gl-det"; det.hidden=true;
       const gap=Math.max(0,(s.due||0)-(P.plays||0));
       det.innerHTML=(ex?exHtml(it,ex)+"<br>":"")
-        +"<i>"+(gap===0?"due now":"due in "+gap+(gap===1?" day":" days"))
+        +"<i>"+(aidedOnly(id)?"comes back once you can read its katakana"
+          :gap===0?"due now":"due in "+gap+(gap===1?" day":" days"))
         +" · box "+((s.box||0)+1)+" of "+IV.length+"</i>";
       d.onclick=()=>{det.hidden=!det.hidden};
       rows.appendChild(d); rows.appendChild(det);
@@ -791,7 +826,7 @@ function lookAgain(id,next,last){
    keep the day varied; the rest goes where it is owed. */
 function quizIdsFor(nw,plays){
   const slots=slotsFor(backlogAt(plays)), out=nw.slice(0,slots);
-  const due=dueIdsAt(plays).filter(id=>known(id)&&out.indexOf(id)<0);
+  const due=dueIdsAt(plays).filter(id=>known(id)&&!aidedOnly(id)&&out.indexOf(id)<0);
   SCRIPTS.forEach(([p])=>{
     if(out.length>=slots)return;
     const first=due.find(id=>id[0]===p&&out.indexOf(id)<0);
@@ -799,7 +834,7 @@ function quizIdsFor(nw,plays){
   });
   due.forEach(id=>{ if(out.length<slots&&out.indexOf(id)<0)out.push(id) });
   /* Nothing due and nothing new — early days, or a run after a clean sweep. */
-  if(out.length<slots)shuffle(Object.keys(P.srs).filter(known))
+  if(out.length<slots)shuffle(Object.keys(P.srs).filter(id=>known(id)&&!aidedOnly(id)))
     .forEach(id=>{ if(out.length<slots&&out.indexOf(id)<0)out.push(id) });
   return out;
 }
@@ -889,7 +924,7 @@ function nextQ(){
       /* No clock here, so a miss is a real one and grades like any other — except on
          the two kinds of question that are not tests of memory: the check that a new
          item's card was read, and the second look at something already marked wrong. */
-      if(run.scored&&!q.fresh&&!q.retry)grade(q.id,ok);
+      if(run.scored&&!q.fresh&&!q.retry)grade(q.id,ok,false,aidedOnly(q.id)?CAP_AIDED:null);
       $("rNote").className="note "+(ok?"good":"bad");
       $("rNote").textContent=q.after;
       /* The whole point of a look back is seeing the word do its job again. */
@@ -963,6 +998,24 @@ function r3(){
   $("bEn").textContent=s.en;
   $("bPattern").textContent=s.pattern;
   $("bWhy").className="note"; $("bWhy").textContent=s.note;
+  /* One line for every tile with no meaning of its own — particles, です, ください —
+     shown before the puzzle, so the slot saying "object marker" and the legend saying
+     what を does have to be put together. That is the lesson; matching a label to an
+     identical label was not. A note that is the same as a legend line is not repeated. */
+  const key=$("bKey"), told=new Set(), texts=[];
+  key.innerHTML="";
+  T.forEach(t=>{
+    if(t[1]||t[0]==="。"||told.has(t[0]))return;
+    told.add(t[0]);
+    const text=PARTICLES[t[0]]||(typeof ENDINGS==="object"&&ENDINGS[t[0]])||(ROLE_SAY[t[2]]||t[2]);
+    texts.push(text);
+    const rest=text.indexOf(t[0])===0?text.slice(t[0].length):" — "+text;
+    const line=document.createElement("div");
+    line.innerHTML='<b class="ja">'+esc(t[0])+'</b><i>'+esc(tileRoma(t))+'</i>'+esc(rest);
+    key.appendChild(line);
+  });
+  key.hidden=!told.size;
+  $("bWhy").hidden=texts.indexOf(s.note)>=0;
   $("bNote").className="note"; $("bNote").textContent="Tap the words in the order Japanese says them. Each slot names what it wants.";
   $("bDone").hidden=true;
   slots.innerHTML=""; tray.innerHTML="";
@@ -987,8 +1040,10 @@ function r3(){
        here it stays. */
     const ro=tileRoma(t);
     if(ro){const r=document.createElement("span"); r.className="ro"; r.textContent=ro; b.appendChild(r)}
-    /* a particle has no translation, so it says the job it does instead */
-    const gloss=t[1]||(t[0]==="。"?"":t[2]);
+    /* A particle has no translation, so it prints nothing here. It used to print its
+       job, which is word for word what its slot says, so 39% of tiles could be placed
+       by matching two identical labels. The legend above says what each one does. */
+    const gloss=t[1];
     if(gloss){const g=document.createElement("span"); g.className="g"; g.textContent=gloss; b.appendChild(g)}
     b.onclick=()=>place(b,i);
     tray.appendChild(b);
@@ -1427,7 +1482,7 @@ function bonusIds(n){
 function recapIds(n){
   const asked=(run.newIds||[]).concat(run.dueIds||[]);
   return Object.keys(P.srs)
-    .filter(id=>asked.indexOf(id)<0&&P.srs[id].due>P.plays)
+    .filter(id=>asked.indexOf(id)<0&&!aidedOnly(id)&&P.srs[id].due>P.plays)
     .sort((a,b)=>P.srs[a].due-P.srs[b].due)
     .slice(0,n);
 }
@@ -1443,7 +1498,7 @@ const flashDay=day=>day%FLASH_EVERY===0;
 function flashIds(n){
   const take=[];
   SCRIPTS.forEach(([pre])=>{
-    const recent=Object.keys(P.srs).filter(id=>id[0]===pre)
+    const recent=Object.keys(P.srs).filter(id=>id[0]===pre&&!aidedOnly(id))
       .sort((a,b)=>orderOf(b)-orderOf(a)).slice(0,FLASH_BLOCK);
     take.push(shuffle(recent));
   });
@@ -1843,6 +1898,7 @@ function setupReminder(){
 /* ---- boot ---- */
 function startRun(scored){
   if(scored)P.plays=(P.plays||0)+1;
+  clampAided();
   const l=P.lesson, nw=newToday();
   const plan=roundsFor(l+1).map(r=>r.key);
   /* straight after recall, where it reads as a continuation of it rather than a
@@ -1864,6 +1920,7 @@ function startRun(scored){
 }
 function refresh(){
   if(run)return;
+  clampAided();
   paintStreak();
   if(P.lastRun&&P.lastRun.date===today()){
     buildPips(P.lastRun.rounds||roundsFor((P.lastRun.lesson||0)+1).length);

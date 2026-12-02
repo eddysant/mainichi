@@ -1041,7 +1041,21 @@ const PARTICLES = {
   "で":"で marks the means — by train, with a pen.",
   "か":"か at the end turns a statement into a question.",
   "です":"です closes a polite statement.",
-  "な":"な joins a describing word to the noun it describes — きれいな うみ."
+  "な":"な joins a describing word to the noun it describes — きれいな うみ.",
+  "も":"も means “also” — it takes the place of は or が.",
+  "から":"から means “from” — a place or a time.",
+  "まで":"まで means “until” or “as far as”."
+};
+/* The endings that stand as tiles of their own in round three. Round three's legend
+   explains every tile that has no meaning of its own, so each of these needs a line
+   here — check-content.js enforces it. They are kept apart from PARTICLES because a
+   particle goes after the word it marks, and these do not mark a word. */
+const ENDINGS = {
+  "でした":"でした is です in the past — “was”.",
+  "ください":"ください asks for something politely.",
+  "います":"います after a て form says it is happening now.",
+  "いる":"いる after a て form says it is happening now.",
+  "いました":"いました after a て form says it was happening at the time."
 };
 
 /* How each slot describes itself. Never names the particle it wants — working
@@ -1078,7 +1092,11 @@ const ROLE_SAY = {
   "with":"a particle meaning “with”",
   "by":"a particle meaning “by” or “with”",
   "question":"the question particle",
-  "is / am":"the polite ending"
+  "also":"a particle meaning “also” or “too”",
+  "from":"a particle meaning “from”",
+  "until":"a particle meaning “until” or “as far as”",
+  "is / am":"the polite ending",
+  "was":"the polite ending, in the past"
 };
 
 /* One sentence per day, ordered so the grammar builds: を, が, は/です, then

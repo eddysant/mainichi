@@ -37,7 +37,7 @@ function roma(k){
   return out;
 }
 const src=require("fs").readFileSync(require("path").join(__dirname,"..","content.js"),"utf8");
-eval(src+";global.W=WORDS;global.KW=KATA_WORDS;global.KA=KANA;global.KT=KATAKANA;global.GROUPS=GROUPS;global.CATEGORIES=CATEGORIES;global.USAGE=USAGE;global.ROLE_SAY=ROLE_SAY");
+eval(src+";global.W=WORDS;global.KW=KATA_WORDS;global.KA=KANA;global.KT=KATAKANA;global.GROUPS=GROUPS;global.CATEGORIES=CATEGORIES;global.USAGE=USAGE;global.ROLE_SAY=ROLE_SAY;global.PARTICLES=PARTICLES;global.ENDINGS=ENDINGS;global.SENTENCES=SENTENCES");
 const bad=[], dupK=new Map(), dupE=new Map();
 W.forEach((w,i)=>{
   const r=roma(w[1]);
@@ -141,7 +141,7 @@ try{ BUILD=eval(require("fs").readFileSync(require("path").join(__dirname,"..","
 catch(e){ bad.push("tiles.js missing or unreadable — run tools/make-tiles.js") }
 const roles=new Set(Object.keys(ROLE_SAY));
 const PARTROLE=new Set(["topic marker","object marker","subject marker","to / at","toward",
-  "of","with","by","question"]);
+  "of","with","by","question","also","from","until"]);
 /* every reading the curriculum teaches, for the split-word check below */
 const READING=new Map();
 W.forEach(w=>READING.set(w[1],w[0]+" ("+w[3]+")"));
@@ -170,6 +170,15 @@ BUILD.forEach((b,i)=>{
     if(t.length!==3) bad.push(where+" tile "+j+": wrong field count");
     if(!roles.has(t[2])) bad.push(where+" tile "+j+": role \""+t[2]+"\" is not in ROLE_SAY");
   });
+  /* A tile with no meaning of its own used to print its role, which is exactly what
+     the slot above it says, so 39% of tiles could be placed by matching two identical
+     labels. It now prints nothing, and the round's legend explains it instead — so
+     every such tile needs a legend line, and no tile may repeat its own slot. */
+  b.tiles.forEach((tile,j)=>{
+    if(tile[1]&&tile[1]===tile[2]) bad.push(where+" tile "+j+": its gloss repeats its slot label \""+tile[2]+"\"");
+    if(!tile[1]&&tile[0]!=="。"&&!PARTICLES[tile[0]]&&!ENDINGS[tile[0]])
+      bad.push(where+" tile "+j+": "+tile[0]+" has no meaning of its own and no line in PARTICLES or ENDINGS for the legend");
+  });
   const isP=t=>PARTROLE.has(t[2]);
   if(isP(b.tiles[0])) bad.push(where+": opens with a particle");
   b.tiles.forEach((t,j)=>{ if(j&&isP(t)&&isP(b.tiles[j-1])) bad.push(where+": two particles in a row at "+j) });
@@ -185,6 +194,14 @@ BUILD.forEach((b,i)=>{
       bad.push(where+": the tiles "+t.slice(a,z).join("|")+" spell "+READING.get(join)+", so the split may be wrong");
   }
 });
+
+/* the hand-written sentences play the first 25 days and render the same way */
+SENTENCES.forEach((s,i)=>s.tiles.forEach((tile,j)=>{
+  if(tile[1]&&tile[1]===tile[2]) bad.push("SENTENCES["+i+"] tile "+j+": its gloss repeats its slot label");
+  if(!tile[1]&&tile[0]!=="。"&&!PARTICLES[tile[0]]&&!ENDINGS[tile[0]])
+    bad.push("SENTENCES["+i+"] tile "+j+": "+tile[0]+" needs a line in PARTICLES or ENDINGS for the legend");
+  if(!ROLE_SAY[tile[2]]) bad.push("SENTENCES["+i+"] tile "+j+": role \""+tile[2]+"\" is not in ROLE_SAY");
+}));
 
 if(bad.length){ console.log("PROBLEMS ("+bad.length+"):"); [...new Set(bad)].forEach(b=>console.log("  - "+b)); process.exit(1); }
 console.log("content OK");
