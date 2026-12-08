@@ -418,9 +418,12 @@ cloud sync, and every player's progress stops following them between devices. Re
 three, or omit `capabilities` entirely to carry the stored set forward.
 
 `db` and `user` are the cloud save (`initCloud` writes `data/users/<id>/progress`).
-`downloads` is the reminder: the artifact viewer hands a visitor a file only in a fixed
-list of extensions and **`.ics` is not one of them**, so `zipOne()` wraps it in a stored
-(uncompressed) zip, which is on the list. That encoder is forty lines and no dependency —
+`downloads` is the reminder. The artifact viewer hands a visitor a file only in a fixed
+list of extensions, and until contract 0.2.109 **`.ics` was not on it**, so `zipOne()`
+wrapped it in a stored (uncompressed) zip, which is. `saveReminder()` now sends the
+`.ics` itself — an iPhone opens it straight into Calendar instead of making you unzip it
+in Files — and falls back to the zip on `rejected_extension` or `extension_not_enabled`,
+because `.ics` is on the platform's second list, which a view can have switched off. That encoder is forty lines and no dependency —
 local header, central directory, EOCD, with a CRC32 table — and its output has been
 checked against `unzip -t` and Python's `zipfile`. Keep it that way rather than reaching
 for a zip library.
@@ -481,7 +484,12 @@ publish result reports the stored contract and the newest. When they differ:
 
 Moved 0.2.89 → 0.2.99 on 2026-11-27: no call changed shape; `downloads` gained
 `host_unavailable`, now answered by name. Moved 0.2.99 → 0.2.100 on 2026-12-02: all four
-surfaces identical.
+surfaces identical. Moved 0.2.100 → 0.2.109 on 2026-12-08: no call or error code changed;
+`.ics` joined the downloads allowlist, so the reminder sends it unzipped (see *No
+backend*), and `use()` may now take 60+ s to resolve `null` where no viewer answers,
+which the page already tolerates — nothing waits on it. The extracted `.d.ts` files get
+cleaned from `/private/tmp`; `describe_capabilities` with `types: true` (and the
+artifact's `slug`, for the pinned version) serves both sides of the diff.
 
 ## Offered and not accepted — do not build unprompted
 

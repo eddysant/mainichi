@@ -1,5 +1,5 @@
 /* Offline shell for Mainichi. CACHE is stamped by build.sh, so a rebuild retires the old one. */
-const CACHE = "mainichi-20261208163240";
+const CACHE = "mainichi-20261208163509";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg",
               "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 /* How long the page waits for the network before opening the copy it already has. */

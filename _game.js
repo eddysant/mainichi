@@ -1783,7 +1783,7 @@ function icsFor(hhmm){
 }
 /* ---- a zip holding one file ----
    The artifact viewer hands a visitor a file only in a fixed list of extensions, and
-   .ics is not one of them — but .zip is. A stored (uncompressed) zip of one small text
+   until contract 0.2.109 .ics was not one of them — but .zip is. It is now the fallback. A stored (uncompressed) zip of one small text
    file is a few dozen bytes of header and no dependency, which is a cheaper price than
    the published copy not being able to set the reminder at all. */
 const crc32=(()=>{
@@ -1809,14 +1809,25 @@ function zipOne(name,text){
 /* Published as an artifact there is no anchor-click download — the viewer grants the
    page a save, confirms the name, and may say no. Everything here is a rejection the
    viewer can act on, so each code gets its own sentence rather than one "failed". */
-async function saveZipped(t){
+/* Contract 0.2.109 put .ics on the downloads allowlist, so the calendar gets the file
+   itself and an iPhone opens it straight into Calendar. .ics sits on the platform's
+   second list, which a view can have switched off (`extension_not_enabled`), and an
+   older host may not know it yet (`rejected_extension`); either way the zip still goes. */
+async function saveReminder(t){
   let dl=null;
   try{ dl=await window.claude.use("downloads") }catch(e){}
   if(!dl)return{why:"unavailable"};
   try{
+    await dl.save({filename:"mainichi-daily.ics",data:new Blob([icsFor(t)],{type:"text/calendar"})});
+    return{ok:true,file:"ics"};
+  }catch(e){
+    const why=(e&&e.code)||"unavailable";
+    if(why!=="rejected_extension"&&why!=="extension_not_enabled")return{why};
+  }
+  try{
     await dl.save({filename:"mainichi-daily.zip",
       data:new Blob([zipOne("mainichi-daily.ics",icsFor(t))],{type:"application/zip"})});
-    return{ok:true};
+    return{ok:true,file:"zip"};
   }catch(e){ return{why:(e&&e.code)||"unavailable"} }
 }
 /* ---- backup ----
@@ -1926,9 +1937,8 @@ $("bkCode").oninput=()=>{ if(bkPending){bkPending=null;$("bkGo").textContent="Re
 function setupReminder(){
   const card=$("remindCard"), row=card.querySelector(".remind-row"), lead=card.querySelector(".note");
   card.hidden=false;
-  /* The artifact viewer hands over files only in a fixed list of extensions, and .ics
-     is not one of them. Zipped it is, so the alarm can be set here after all — at the
-     cost of one unpacking step, which the note has to be honest about. */
+  /* The artifact hands over the .ics itself, or a zip of it where .ics is refused
+     (see saveReminder), and the note says which arrived. */
   if(inArtifact()){
     /* The capability resolves on its own schedule and may never resolve at all, so the
        card opens on the fallback and the control appears only once a save is known to
@@ -1951,13 +1961,15 @@ function setupReminder(){
     $("remindBtn").onclick=async()=>{
       const t=$("remindTime").value||"08:00";
       const n=$("remindNote"); n.hidden=false; n.className="note"; n.textContent="Asking…";
-      const r=await saveZipped(t);
+      const r=await saveReminder(t);
       if(r.ok){
         P.remindAt=t; save();
         $("remindBtn").textContent="Update reminder";
         n.className="note good";
-        n.textContent="mainichi-daily.zip saved — unpack it and open mainichi-daily.ics "
-          +"to add a repeating "+t+" alarm. On iPhone, tap it in Files, then Add All.";
+        n.textContent=r.file==="ics"
+          ?"mainichi-daily.ics saved — open it to add a repeating "+t+" alarm. On iPhone, tap Add All."
+          :"mainichi-daily.zip saved — unpack it and open mainichi-daily.ics "
+            +"to add a repeating "+t+" alarm. On iPhone, tap it in Files, then Add All.";
         return;
       }
       if(r.why==="declined"){ n.className="note"; n.textContent="Nothing saved."; return }
