@@ -204,6 +204,12 @@ Rules that follow from the same review:
 - **No clock on anything that teaches.** The catch-up was a coin toss against a timer; it
   now runs through `nextQ` as `run.mode="recap"`. Only the lightning round is timed, and
   it is a reward that can be skipped ("Not today"), scores only upward and never grades.
+- **Every card can be heard, on a tap.** The teach card, the look-again card and each
+  glossary entry carry "▶ Hear it" (a character as itself, a word by its kana — a kanji
+  handed to the synthesiser can come back in the wrong reading) and "▶ Sentence". Romaji
+  is a poor guide to the sound, and the device voice was already there for round five.
+  Never auto-play: a card that speaks by itself is a phone making noise on a train. No
+  Japanese voice on the device, no buttons — `jaVoice()` decides, as it does for round five.
 - Sentence romaji comes from the sentence's own tiles (`sentRoma`), so は, へ and を are
   written wa, e and o exactly where they are particles. `romaOf()` was checked against
   all 415 stored readings with no mismatch; words with stored romaji use that instead.

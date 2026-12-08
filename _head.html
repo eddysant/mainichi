@@ -272,6 +272,8 @@ h2{font-size:1.125rem;line-height:1.35}
 .note a{color:var(--pop);text-underline-offset:2px}
 .note.good{color:var(--ok)}
 .note.bad{color:var(--no)}
+.gl-say{margin-top:.5rem}
+.gl-say .btn{padding-top:.45rem;padding-bottom:.45rem;font-size:.8125rem}
 .note.due{color:var(--ink);border-left:2px solid var(--pop);padding-left:.7rem}
 #bkCode{font:.75rem/1.4 ui-monospace,Menlo,monospace;width:100%;box-sizing:border-box;padding:.6rem .7rem;
   border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--ink);resize:vertical;word-break:break-all}
@@ -356,6 +358,7 @@ h2{font-size:1.125rem;line-height:1.35}
     </div>
     <p class="note" id="tEn"><b>water</b></p>
     <p class="note ex" id="tEx" hidden></p>
+    <div class="btn-row" id="tSay" hidden><button class="btn quiet" id="tHear">▶ Hear it</button><button class="btn quiet" id="tHearEx">▶ Sentence</button></div>
     <p class="note" id="tDirs"></p>
     <button class="btn" id="tNext">Got it</button>
     <div class="btn-row"><button class="btn quiet" id="tLook" hidden>Everything I’ve met</button></div>

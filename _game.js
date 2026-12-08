@@ -522,6 +522,14 @@ function renderGloss(back){
         +"<i>"+(aidedOnly(id)?"comes back once you can read its katakana"
           :gap===0?"due now":"due in "+gap+(gap===1?" day":" days"))
         +" · box "+((s.box||0)+1)+" of "+IV.length+"</i>";
+      if(jaVoice()){
+        const say=document.createElement("div"); say.className="btn-row gl-say";
+        const btn=(t,txt)=>{const x=document.createElement("button");x.className="btn quiet";
+          x.textContent=t;x.onclick=()=>speak(txt);say.appendChild(x)};
+        btn("▶ Hear it",it.type==="char"?it.face:(it.kana||it.face));
+        if(ex)btn("▶ Sentence",ex[0]);
+        det.appendChild(say);
+      }
       d.onclick=()=>{det.hidden=!det.hidden};
       rows.appendChild(d); rows.appendChild(det);
     });
@@ -778,6 +786,7 @@ function teach(){
     const ex=usageFor(it);
     $("tEx").hidden=!ex;
     if(ex)$("tEx").innerHTML=exHtml(it,ex);
+    paintSay(it,ex);
     /* Both directions, named. The round asks a character for its sound and then its
        sound for the character, and a word for its meaning and then its reading — and
        the second of each used to arrive cold, with nothing having ever shown it that
@@ -792,6 +801,21 @@ function teach(){
     $("tNext").textContent=i<ids.length-1?"Next":"Try it";
     $("tNext").onclick=()=>{i++;one()};
   })();
+}
+
+/* ---- hearing what is taught ----
+   Romaji is a poor guide to the sound — tsu, fu, a long ou, は said wa — and the teach
+   card was silent. The device voice the listening round uses reads the item and its
+   sentence, on a tap only: a card that speaks by itself is a phone making noise on a
+   train. No Japanese voice on the device, no buttons. A character is read as itself, a
+   word by its kana, since a kanji handed to the synthesiser can come back in the wrong
+   reading. */
+function paintSay(it,ex){
+  const ok=!!jaVoice();
+  $("tSay").hidden=!ok; if(!ok)return;
+  $("tHear").onclick=()=>speak(it.type==="char"?it.face:(it.kana||it.face));
+  $("tHearEx").hidden=!ex;
+  if(ex)$("tHearEx").onclick=()=>speak(ex[0]);
 }
 
 /* ---- a miss, looked at properly ----
@@ -810,6 +834,7 @@ function lookAgain(id,next,last){
   const ex=usageFor(it);
   $("tEx").hidden=!ex;
   if(ex)$("tEx").innerHTML=exHtml(it,ex);
+  paintSay(it,ex);
   $("tDirs").textContent=last
     ? "It comes back sooner than it would have, and it is in the list below."
     : "It comes round again before the end of today.";
