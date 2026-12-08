@@ -431,6 +431,22 @@ or never, and a button that turns out to do nothing is worse than a link. Each r
 code gets its own sentence: `declined` and `rate_limited` leave the control in place,
 anything else falls back to the link and offers no retry.
 
+**Backup is a text code, because there is nowhere else to put it.** On GitHub Pages the
+whole of someone's progress is one `localStorage` key, and deleting the home-screen app,
+clearing Safari's data or changing phones loses it — a long streak lost that way is the
+likeliest way the habit ends. `backUp()` deflates the save (`CompressionStream`,
+`deflate-raw`), base64url-encodes it behind a version tag — `MNC1.` compressed, `MNC0.`
+plain JSON where the stream API is missing — and hands it to the share sheet, falling back
+to the clipboard and then to a selectable text box. About 1.6k characters at day 30, 7k
+with the whole curriculum met. `decodeSave()` finds the tag anywhere in what is pasted and
+ignores whitespace, because Notes and mail wrap long lines; it then runs the save through
+`readyState()` like any other load. Restoring over existing progress takes a second tap
+that states both days, and warns when the code is older. A restore is a snapshot: days
+played since the code was made are not in it, so `settleStreak()` runs on it honestly.
+The start and done cards say when the last backup is a week or more behind; with cloud
+sync on (the artifact) that line is informational only. Verified by backing up a day-30
+save, clearing storage, and restoring from a line-wrapped copy: identical, field for field.
+
 Exactly one request goes to a third party: the Google Fonts stylesheet. A German court
 held in 2022 that embedding it without consent breaches the GDPR. For a personal site with
 one user it is academic; self-hosting the fonts or dropping them for the system stack

@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id);
 const SCREENS=["sc-start","sc-group","sc-teach","sc-recall","sc-build",
   "sc-unlock","sc-write","sc-listen","sc-bonus","sc-done","sc-gloss"];
-const show=id=>SCREENS.forEach(s=>{$(s).hidden=(s!==id)});
+const show=id=>{SCREENS.forEach(s=>{$(s).hidden=(s!==id)});
+  const bk=$("bk"); bk.hidden=!(id==="sc-start"||id==="sc-done"); if(!bk.hidden)renderBackup()};
 const DAY=864e5;
 const dstr=d=>d.toLocaleDateString("en-CA");
 const today=()=>dstr(new Date());
@@ -1818,6 +1819,110 @@ async function saveZipped(t){
     return{ok:true};
   }catch(e){ return{why:(e&&e.code)||"unavailable"} }
 }
+/* ---- backup ----
+   With no backend, the whole of someone's progress is one localStorage key: deleting the
+   home-screen app, clearing Safari's data or changing phones loses it. A backup is that
+   save as one line of text — deflated, base64url, behind a version tag — handed to the
+   share sheet so it lands in Notes or an email. MNC1 is deflate-raw; MNC0 is the same
+   JSON uncompressed, for a browser without CompressionStream. Restore finds the tag
+   anywhere in what is pasted, so the whole shared message can go back in. */
+const BK_RE=/MNC([01])\.([A-Za-z0-9_-]+)/;
+const BK_STALE=7;
+const b64u=bytes=>{let s="";for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const unb64u=t=>{const s=atob(t.replace(/-/g,"+").replace(/_/g,"/"));const b=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};
+async function pipeBytes(bytes,stream){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())}
+async function encodeSave(p){
+  const raw=new TextEncoder().encode(JSON.stringify(p));
+  if(typeof CompressionStream==="function"){
+    try{return "MNC1."+b64u(await pipeBytes(raw,new CompressionStream("deflate-raw")))}catch(e){}
+  }
+  return "MNC0."+b64u(raw);
+}
+async function decodeSave(text){
+  const m=BK_RE.exec(String(text||"").replace(/\s+/g,""));
+  if(!m)throw new Error("none");
+  let bytes; try{bytes=unb64u(m[2])}catch(e){throw new Error("bad")}
+  if(m[1]==="1"){
+    if(typeof DecompressionStream!=="function")throw new Error("old");
+    try{bytes=await pipeBytes(bytes,new DecompressionStream("deflate-raw"))}catch(e){throw new Error("bad")}
+  }
+  let d; try{d=JSON.parse(new TextDecoder().decode(bytes))}catch(e){throw new Error("bad")}
+  if(!d||typeof d!=="object"||typeof d.plays!=="number"||!d.srs||typeof d.srs!=="object")throw new Error("bad");
+  return Object.assign(blank(),readyState(d));
+}
+const fmtDay=d=>new Date(d+"T00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+const ago=d=>{const n=daysBetween(d,today());return n<=0?"today":n===1?"yesterday":n+" days ago"};
+function renderBackup(){
+  const line=$("bkLine"), b=P.backup, synced=!!docRef;
+  const where=synced?"Saved to your Claude account as well. ":"Saved on this phone only. ";
+  line.className="note";
+  if(!(P.plays>0)){ line.textContent=where+"Once you have played, a backup code can bring your progress back if this app is deleted or you change phones."; return }
+  if(!b){
+    line.textContent=where+"Not backed up yet. A backup code brings back your streak and every review date if this app is deleted or you change phones.";
+    if(!synced&&P.plays>=BK_STALE)line.className="note due";
+    return;
+  }
+  const stale=daysBetween(b.date,today())>=BK_STALE&&P.plays>b.plays;
+  line.textContent=where+"Last backed up "+ago(b.date)+", on day "+b.plays+"."
+    +(stale?" Your last "+(P.plays-b.plays)+" days are not in it.":"");
+  if(stale&&!synced)line.className="note due";
+}
+function bkSay(t,cls){const n=$("bkNote");n.hidden=!t;n.className="note"+(cls?" "+cls:"");n.textContent=t||""}
+async function backUp(){
+  bkSay("");
+  const code=await encodeSave(P);
+  const msg="Mainichi backup — day "+(P.plays||0)+", "+(P.streak||0)+"-day streak, "+fmtDay(today())
+    +". To restore, open Mainichi, tap Restore and paste this whole message.\n\n"+code;
+  const done=how=>{P.backup={date:today(),plays:P.plays||0};save();renderBackup();bkSay(how,"good")};
+  if(navigator.share){
+    try{await navigator.share({title:"Mainichi backup",text:msg});
+      done("Backed up. Keep that message somewhere you will still have if this phone goes.");return}
+    catch(e){ if(e&&e.name==="AbortError"){bkSay("Not backed up — the share was cancelled.");return} }
+  }
+  try{await navigator.clipboard.writeText(msg);
+    done("Backup code copied. Paste it into Notes, or email it to yourself.");return}catch(e){}
+  $("bkPaste").hidden=false; $("bkGo").hidden=true;
+  const ta=$("bkCode"); ta.value=msg; ta.readOnly=true; ta.focus(); ta.select();
+  P.backup={date:today(),plays:P.plays||0}; save(); renderBackup();
+  bkSay("Copy all of this text and keep it in Notes or an email to yourself.");
+}
+let bkPending=null;
+function openRestore(){
+  const ta=$("bkCode"); ta.readOnly=false; ta.value=""; bkPending=null;
+  $("bkPaste").hidden=false; $("bkGo").hidden=false; $("bkGo").textContent="Restore this code";
+  bkSay(""); ta.focus();
+}
+async function restore(){
+  if(bkPending){
+    P=bkPending; bkPending=null;
+    P.backup={date:today(),plays:P.plays||0};
+    freezeNote=null; settleStreak(); await save();
+    $("bkPaste").hidden=true; $("bkCode").value="";
+    refresh(); bkSay("Restored: day "+(P.plays||0)+", "+(P.streak||0)+"-day streak.","good");
+    return;
+  }
+  let d;
+  try{d=await decodeSave($("bkCode").value)}
+  catch(e){
+    bkSay(e.message==="none"?"There is no backup code in that text. It starts with MNC1. — paste the whole message."
+      :e.message==="old"?"This browser is too old to read that code. Try it in an up-to-date Safari or Chrome."
+      :"That code is damaged — part of it may be missing. Paste the whole message again.","bad");
+    return;
+  }
+  const what="day "+(d.plays||0)+", "+(d.streak||0)+"-day streak"+(d.last?", last played "+fmtDay(d.last):"");
+  if(!(P.plays>0)){ bkPending=d; return restore() }
+  bkPending=d;
+  $("bkGo").textContent="Replace my progress";
+  bkSay("This code holds "+what+". It replaces day "+P.plays+" on this phone"
+    +(d.plays<P.plays?" — that is older than what you have now.":".")+" Tap again to confirm.",d.plays<P.plays?"bad":"");
+}
+$("bkSave").onclick=()=>{backUp()};
+$("bkLoad").onclick=openRestore;
+$("bkGo").onclick=()=>{restore()};
+$("bkCode").oninput=()=>{ if(bkPending){bkPending=null;$("bkGo").textContent="Restore this code";bkSay("")} };
+
 function setupReminder(){
   const card=$("remindCard"), row=card.querySelector(".remind-row"), lead=card.querySelector(".note");
   card.hidden=false;

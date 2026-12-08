@@ -64,7 +64,9 @@ can hold three. Frozen days show as 雪 in the seven-day row instead of the 日 
 ## Privacy
 
 No cookies, no tracking, no analytics. One `localStorage` key holds your progress, and
-clearing site data erases it. Exactly one request leaves for a third party — the Google
+clearing site data erases it — so **Back up** on the start screen turns it into a line of
+text for Notes or an email, and **Restore** puts it back, on this phone or a new one. The
+app says so when your last backup is more than a week old. Exactly one request leaves for a third party — the Google
 Fonts stylesheet — and GitHub keeps its own server logs, as any host does.
 
 ## Contents

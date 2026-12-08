@@ -272,6 +272,9 @@ h2{font-size:1.125rem;line-height:1.35}
 .note a{color:var(--pop);text-underline-offset:2px}
 .note.good{color:var(--ok)}
 .note.bad{color:var(--no)}
+.note.due{color:var(--ink);border-left:2px solid var(--pop);padding-left:.7rem}
+#bkCode{font:.75rem/1.4 ui-monospace,Menlo,monospace;width:100%;box-sizing:border-box;padding:.6rem .7rem;
+  border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--ink);resize:vertical;word-break:break-all}
 
 /* done screen */
 .scoreline{display:flex;align-items:baseline;gap:.5rem}
@@ -468,6 +471,18 @@ h2{font-size:1.125rem;line-height:1.35}
     <div class="hr"></div>
     <div class="btn-row"><button class="btn quiet" id="again">Practise again (no score)</button><button class="btn quiet" id="glOpen2">Everything I’ve met</button></div>
     <p class="foot" id="dFoot"></p>
+  </section>
+
+  <!-- backup: shown under the start and done cards only -->
+  <section class="card recap" id="bk" hidden>
+    <h3>Your progress</h3>
+    <p class="note" id="bkLine"></p>
+    <div class="btn-row"><button class="btn quiet" id="bkSave">Back up</button><button class="btn quiet" id="bkLoad">Restore</button></div>
+    <div class="recap" id="bkPaste" hidden>
+      <textarea id="bkCode" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Backup code" placeholder="Paste your backup code here"></textarea>
+      <button class="btn quiet" id="bkGo">Restore this code</button>
+    </div>
+    <p class="note" id="bkNote" hidden></p>
   </section>
 
   <p class="foot" id="syncFoot"></p>
