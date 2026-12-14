@@ -47,6 +47,8 @@ Every new card, every missed one and every glossary entry has **▶ Hear it** an
 **▶ Sentence**, read by your phone's Japanese voice — only when you tap.
 Every character comes with a picture that ties its shape to its sound, and once you have
 met a look-alike — ツ and シ, あ and お — its card says how to tell the two apart.
+Marks are taught where they turn up: か's card says that with ゛ it becomes が, and a
+word with っ, ゃ or ー says what each one does to its sound.
 
 ## It teaches as fast as it can keep taught
 

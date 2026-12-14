@@ -3915,7 +3915,7 @@ function renderGloss(back){
       const det=document.createElement("div"); det.className="gl-det"; det.hidden=true;
       const gap=Math.max(0,(s.due||0)-(P.plays||0));
       const help=charHelp(it);
-      det.innerHTML=(ex?exHtml(it,ex)+"<br>":help?help:"")
+      det.innerHTML=(ex?exHtml(it,ex)+wordMarksHtml(it)+"<br>":help?help:"")
         +"<i>"+(aidedOnly(id)?"comes back once you can read its katakana"
           :gap===0?"due now":"due in "+gap+(gap===1?" day":" days"))
         +" · box "+((s.box||0)+1)+" of "+IV.length+"</i>";
@@ -4209,12 +4209,73 @@ function charHelp(it){
   const tells=(typeof TELL_APART==="object"?TELL_APART:[])
     .filter(t=>t[0].indexOf(it.face)>=0&&[...t[0]].some(c=>c!==it.face&&P.srs[charId(c)]))
     .map(t=>'<span class="tell"><b>Telling apart.</b> '+esc(t[1])+'</span>');
-  return (hook?'<span class="hook">'+esc(hook)+'</span>':"")+tells.join("");
+  return (hook?'<span class="hook">'+esc(hook)+'</span>':"")+marksHtml(baseMarks(it)).replace("Reading it.","Marks.")+tells.join("");
 }
+/* ---- the marks, taught where they appear ----
+   Two dots, a circle, a small kana and the long-vowel dash turn up in a third of all
+   words (163 of 490), and nothing taught them: reads() counts が as readable as soon as
+   か is, so once the romaji faded the learner was expected to know that ゛ turns k into
+   g without ever having been told. Now a base character's card says what the marks do
+   to it, and every word card explains each mark the word carries, derived from the same
+   DAKU, HANDAKU and romaOf the write round uses — nothing hand-written to drift. */
+const toHira=c=>isKata(c)?String.fromCharCode(c.charCodeAt(0)-0x60):c;
+const asScript=(t,kata)=>kata?[...t].map(c=>isHira(c)?String.fromCharCode(c.charCodeAt(0)+0x60):c).join(""):t;
+const SMALL_VOWEL_SAY={"ふぁ":"fa","ふぃ":"fi","ふぇ":"fe","ふぉ":"fo","てぃ":"ti","でぃ":"di",
+  "うぃ":"wi","うぇ":"we","うぉ":"wo","ちぇ":"che","しぇ":"she","じぇ":"je"};
+const say=t=>"“"+t+"”";
+function baseMarks(it){
+  const h=toHira(it.face), kata=isKata(it.face), out=[];
+  if(DAKU[h]){
+    const twin={"ぢ":"じ","づ":"ず"}[DAKU[h]];
+    let line="With ゛ it becomes "+asScript(DAKU[h],kata)+", "+say(romaOf(DAKU[h]))
+      +(twin?" — said just like "+asScript(twin,kata)+", and much rarer":"");
+    if(HANDAKU[h]) line+="; with ゜, "+asScript(HANDAKU[h],kata)+", "+say(romaOf(HANDAKU[h]));
+    out.push(line+".");
+  }
+  if(h==="つ") out.push("Written small, "+asScript("っ",kata)+" is a beat of silence that doubles the next sound: "
+    +(kata?"ネット is "+say("netto"):"きって is "+say("kitte"))+".");
+  if(h==="や"||h==="ゆ"||h==="よ"){
+    const pair=asScript("き"+SMALL[h],kata);
+    out.push("Written small after an i-sound, it blends into one beat: "+pair+" is "+say(romaOf("き"+SMALL[h]))+", not “ki-"+romaOf(h)+"”.");
+  }
+  return out;
+}
+function wordMarks(text){
+  const cs=[...String(text||"")], seen=new Set(), out=[];
+  const add=(k,t)=>{ if(!seen.has(k)){seen.add(k);out.push(t)} };
+  cs.forEach((c,i)=>{
+    const h=toHira(c), kata=isKata(c), nx=cs[i+1], prev=cs[i-1];
+    for(const b in DAKU) if(DAKU[b]===h)
+      add(c,c+" is "+asScript(b,kata)+" with ゛ — "+say(romaOf(b))+" becomes "+say(romaOf(h))+".");
+    for(const b in HANDAKU) if(HANDAKU[b]===h)
+      add(c,c+" is "+asScript(b,kata)+" with ゜ — "+say(romaOf(b))+" becomes "+say(romaOf(h))+".");
+    if(h==="っ"&&nx){
+      /* the next beat may be two characters, as in っしょ */
+      const n2=cs[i+2], beat=nx+(n2&&"ゃゅょぁぃぅぇぉ".indexOf(toHira(n2))>=0?n2:"");
+      add("っ"+beat,c+" is a small "+asScript("つ",kata)+": a beat of silence that doubles the next sound — "
+        +c+beat+" is "+say(romaOf(h+[...beat].map(toHira).join("")))+".");
+    }
+    if((h==="ゃ"||h==="ゅ"||h==="ょ")&&prev) add(prev+c,prev+c+" is "+prev+" with a small "+c+": one beat, "+say(romaOf(toHira(prev)+h))+".");
+    if("ぁぃぅぇぉ".indexOf(h)>=0&&prev){
+      const r=SMALL_VOWEL_SAY[toHira(prev)+h];
+      add(prev+c,prev+c+" is "+prev+" with a small "+c+": one beat"+(r?", "+say(r):"")+" — a sound Japanese borrowed for loanwords.");
+    }
+    if(c==="ー"&&prev){
+      /* the beat being stretched may be two characters, as in ジュー */
+      const beat=("ぁぃぅぇぉゃゅょ".indexOf(toHira(prev))>=0&&cs[i-2]?cs[i-2]:"")+prev;
+      const r=romaOf([...beat].map(toHira).join("")+"ー");
+      add("ー","ー stretches the vowel before it: "+beat+"ー is "+(r?say(r):"one sound held")+", one beat longer.");
+    }
+  });
+  return out;
+}
+const wordMarksHtml=it=>it.type==="char"?"":marksHtml(wordMarks(it.kana||it.face));
+const marksHtml=lines=>lines.length?'<span class="tell"><b>Reading it.</b> '+esc(lines.join(" "))+'</span>':"";
+
 function paintEx(it){
   const ex=usageFor(it), help=charHelp(it);
   $("tEx").hidden=!ex&&!help;
-  $("tEx").innerHTML=ex?exHtml(it,ex):help;
+  $("tEx").innerHTML=ex?exHtml(it,ex)+wordMarksHtml(it):help;
   return ex;
 }
 

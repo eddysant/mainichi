@@ -222,6 +222,17 @@ Rules that follow from the same review:
   reason. Every pair also joins `LOOKALIKE`, so what the cards teach is what gets asked.
   The checker requires a hook for every character and only pairs of taught characters,
   each named in its own note.
+- **The marks are taught where they appear.** ゛, ゜, small ゃゅょ, small っ and ー are in
+  163 of the 490 words, and `reads()` counts が as readable as soon as か is — so once the
+  romaji faded, the learner was expected to know that ゛ turns k into g without ever
+  having been told. `baseMarks()` puts what the marks do on the base character's card
+  (か: "with ゛ it becomes が"), and `wordMarks()` explains each mark a word carries on its
+  card, look-again card and glossary entry (っぷ is "ppu", ジュー is "juu"). Both are
+  derived from `DAKU`, `HANDAKU` and `romaOf()` rather than hand-written, so they cannot
+  drift from the write round. A beat may be two characters — っしょ, ジュー — and both
+  helpers take the whole beat; the first version said っし is "sshi" in 一緒に. Checked
+  across all 582 items in a full-curriculum save: no empty romaji, and every small-っ note
+  quotes a sound found in the word's own romaji.
 - Sentence romaji comes from the sentence's own tiles (`sentRoma`), so は, へ and を are
   written wa, e and o exactly where they are particles. `romaOf()` was checked against
   all 415 stored readings with no mismatch; words with stored romaji use that instead.
