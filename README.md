@@ -49,6 +49,8 @@ Every character comes with a picture that ties its shape to its sound, and once 
 met a look-alike — ツ and シ, あ and お — its card says how to tell the two apart.
 Marks are taught where they turn up: か's card says that with ゛ it becomes が, and a
 word with っ, ゃ or ー says what each one does to its sound.
+Kanji words show a hint for each kanji — 明 is sun and moon together, bright — written
+so far for the first hundred words, with more to come before you reach them.
 
 ## It teaches as fast as it can keep taught
 

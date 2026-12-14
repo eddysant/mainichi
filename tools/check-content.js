@@ -37,7 +37,7 @@ function roma(k){
   return out;
 }
 const src=require("fs").readFileSync(require("path").join(__dirname,"..","content.js"),"utf8");
-eval(src+";global.W=WORDS;global.KW=KATA_WORDS;global.KA=KANA;global.KT=KATAKANA;global.GROUPS=GROUPS;global.CATEGORIES=CATEGORIES;global.USAGE=USAGE;global.ROLE_SAY=ROLE_SAY;global.PARTICLES=PARTICLES;global.ENDINGS=ENDINGS;global.SENTENCES=SENTENCES;global.KANA_HOOKS=KANA_HOOKS;global.TELL_APART=TELL_APART");
+eval(src+";global.W=WORDS;global.KW=KATA_WORDS;global.KA=KANA;global.KT=KATAKANA;global.GROUPS=GROUPS;global.CATEGORIES=CATEGORIES;global.USAGE=USAGE;global.ROLE_SAY=ROLE_SAY;global.PARTICLES=PARTICLES;global.ENDINGS=ENDINGS;global.SENTENCES=SENTENCES;global.KANA_HOOKS=KANA_HOOKS;global.TELL_APART=TELL_APART;global.KANJI_HOOKS=KANJI_HOOKS");
 const bad=[], dupK=new Map(), dupE=new Map();
 W.forEach((w,i)=>{
   const r=roma(w[1]);
@@ -79,6 +79,13 @@ TELL_APART.forEach(([g,note])=>{
   cs.forEach(c=>{ if(note.indexOf(c)<0) bad.push("telling-apart note for "+g+" never mentions "+c) });
   if(tellSeen.has(g)) bad.push("duplicate telling-apart group "+g); tellSeen.add(g);
 });
+
+/* kanji hints: only for kanji the curriculum uses, and report where they run out */
+const isKanji=c=>/[\u4e00-\u9fff]/.test(c);
+const usedKanji=new Set(); W.forEach(w=>[...w[0]].forEach(c=>{ if(isKanji(c)) usedKanji.add(c) }));
+Object.keys(KANJI_HOOKS).forEach(c=>{ if(!usedKanji.has(c)) bad.push("kanji hint for "+c+", which no word uses") });
+const firstGap=W.findIndex(w=>[...w[0]].some(c=>isKanji(c)&&!KANJI_HOOKS[c]));
+const KANJI_COVER=firstGap<0?W.length:firstGap;
 
 /* every grouping answer must be offerable, and every katakana clue teachable */
 const cats=new Set(CATEGORIES);
@@ -221,6 +228,9 @@ if(bad.length){ console.log("PROBLEMS ("+bad.length+"):"); [...new Set(bad)].for
 console.log("content OK");
 console.log("  "+W.length+" words \u2014 romaji re-derived from kana and matching, readings, meanings and faces unique, all typeable");
 console.log("  "+KA.length+" hiragana / "+KT.length+" katakana, aligned; "+KW.length+" loanwords, all katakana");
+console.log("  "+(KA.length+KT.length)+" characters with a hook; "+TELL_APART.length+" look-alike pairs taught");
+console.log("  "+Object.keys(KANJI_HOOKS).length+" of "+usedKanji.size+" kanji have a hint — every kanji in the first "
+  +KANJI_COVER+" words"+(KANJI_COVER<W.length?"; word "+(KANJI_COVER+1)+" ("+W[KANJI_COVER][0]+") is the first without — write the next batch before learners reach it":""));
 console.log("  "+GROUPS.length+" grouping puzzles, every answer a real category, every clue carrying its meaning");
 console.log("  "+(KATA_GROUPS.length+VOWEL_GROUPS.length)+" of them are also true of a writing-based category "
   +"(\"Katakana loanwords\": "+KATA_GROUPS.join(", ")+") — r1() must keep filtering those out of the distractors");

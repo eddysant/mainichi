@@ -274,6 +274,7 @@ h2{font-size:1.125rem;line-height:1.35}
 .note.bad{color:var(--no)}
 .note.ex .hook,.gl-det .hook{display:block;color:var(--ink)}
 .note.ex .tell,.gl-det .tell{display:block;margin-top:.45rem}
+.tell.kj .kc{font-family:var(--ja);font-weight:700;font-size:1.0625rem;color:var(--ink);margin-right:.2rem}
 .gl-say{margin-top:.5rem}
 .gl-say .btn{padding-top:.45rem;padding-bottom:.45rem;font-size:.8125rem}
 .note.due{color:var(--ink);border-left:2px solid var(--pop);padding-left:.7rem}
@@ -661,6 +662,125 @@ const TELL_APART = [
   ["アマ","ア’s second stroke falls away to the left; マ’s short stroke falls inward, to the right."],
   ["ヤセ","セ’s down stroke turns and runs flat along the bottom; ヤ’s falls straight through."]
 ];
+
+/* A hint for each kanji: its shape tied to its meaning (the reading is taught by the
+   word). A part is named only where it really is in the character — 休 may say "a
+   person by a tree", 弟 may only say it looks like a bow with a stick through it. The
+   hints run in curriculum order and do not yet cover every kanji: check-content.js
+   reports how many words in they stop, so the next batch is written long before a
+   learner gets there. Written for this app; none is quoted from a course. */
+const KANJI_HOOKS = {
+  "水":"A stream down the middle with splashes flying off both sides — water.",
+  "猫":"The animal side 犭 beside 苗, seedlings — the animal napping in the seedbed: cat.",
+  "犬":"大, big, with a dot for an ear — a big animal pricking up its ear: dog.",
+  "本":"A tree 木 with a line marking its root — the root of things, and a book.",
+  "山":"Three peaks — a picture of a mountain.",
+  "川":"Three lines flowing down — a picture of a river.",
+  "人":"Two legs mid-stride — a person walking.",
+  "青":"A sprouting plant over 月 — the blue-green of new leaves.",
+  "空":"A hole 穴 in the roof over 工 — the empty space overhead: sky.",
+  "海":"Water 氵 beside 毎, every — water every way you look: sea.",
+  "降":"The hill side 阝 with feet stepping down beside it — to come down, to fall.",
+  "雨":"A sky with drops falling out of it — a picture of rain.",
+  "雪":"Rain 雨 above a hand ヨ that sweeps it up — the rain you can sweep: snow.",
+  "風":"A sail 几 with an insect 虫 blown inside it — wind.",
+  "花":"Grass 艹 over 化, change — the plant that changes into bloom: flower.",
+  "魚":"A head on top, scales in the middle, four strokes of tail below — a picture of a fish.",
+  "取":"A hand 又 grabbing an ear 耳 — to take.",
+  "鳥":"A head with an eye, a body, and four dots of tail feathers — a picture of a bird.",
+  "馬":"A long face, a flowing mane, and four dots for legs — a picture of a horse.",
+  "木":"A trunk with branches above and roots spreading below — a tree.",
+  "月":"A crescent moon with two lines across it — the moon.",
+  "車":"A cart seen from above: the axle through the middle, a wheel at each end.",
+  "家":"A roof 宀 over a pig 豕 — a house, with the pig kept indoors.",
+  "駅":"A horse 馬 on the left — where horses were changed on the road: station.",
+  "町":"A field 田 beside a road 丁 — a town.",
+  "弾":"A bow 弓 on the left — pluck it like a string: to play an instrument.",
+  "店":"A lean-to roof 广 over 占 — a stall under cover: shop.",
+  "道":"A head 首 on the walking road ⻌ — the way you go: road.",
+  "学":"A child 子 under a roof with three strokes of light above it — learning.",
+  "校":"A tree 木 beside 交, meeting — the wooden building where people meet: school.",
+  "大":"A person standing with arms stretched wide — big.",
+  "先":"A foot stepping out ahead of the person 儿 — ahead, before.",
+  "生":"A sprout pushing up out of the ground — life, to be born.",
+  "履":"A body 尸 over a walking 彳 — something you walk in: to put on shoes.",
+  "友":"Two hands, one over the other — friends helping each other.",
+  "達":"The walking road ⻌ along the bottom — arriving. In 友達 it makes it plural: friends.",
+  "名":"Evening 夕 and a mouth 口 — in the dark you call out your name.",
+  "前":"A blade 刂 at the front — front, before.",
+  "母":"A woman 女 drawn with two dots for breasts — mother.",
+  "父":"Two hands holding a tool — father at work.",
+  "姉":"A woman 女 beside 市, the town — the older sister who goes into town.",
+  "兄":"A big mouth 口 on legs 儿 — the older brother, doing the talking.",
+  "妹":"A woman 女 beside 未, not yet — the younger sister, not yet grown.",
+  "弟":"A bow 弓 with a stick through it — the younger brother with his toy.",
+  "手":"Fingers spread above a wrist — hand.",
+  "足":"A kneecap 口 over a foot — leg and foot.",
+  "買":"A net 罒 over a shell 貝 — shells were money: to buy.",
+  "物":"A cow 牛 beside 勿 — the cow was the first thing anyone owned: thing.",
+  "目":"An eye stood on end, pupil in the middle — eye.",
+  "耳":"An ear, its folds drawn as lines — ear.",
+  "口":"An open square — mouth.",
+  "頭":"A bean 豆 beside 頁, a head — the round head.",
+  "白":"A ray of light 丿 above the sun 日 — white.",
+  "黒":"Fire 灬 burning under a sooty chimney — black.",
+  "赤":"Earth 土 above legs of flame — a big fire: red.",
+  "今":"A lid 𠆢 snapping shut on a single moment — now.",
+  "日":"The sun with a mark in the middle — sun, and day.",
+  "明":"Sun 日 and moon 月 together — bright.",
+  "昨":"Sun 日 beside 乍, suddenly — the day that has just gone: yesterday.",
+  "毎":"A person 𠂉 over 母, mother — every, each.",
+  "時":"Sun 日 beside a temple 寺 — the temple bell keeps the time.",
+  "間":"Sun 日 seen through a gate 門 — a gap, a stretch of time.",
+  "何":"A person 亻 beside 可 — someone asking “what?”",
+  "誰":"Words 言 beside a bird 隹 — a voice in the dark: “who?”",
+  "飯":"Food 食 beside 反 — a meal, cooked rice.",
+  "肉":"A cut of meat with the grain drawn in — meat.",
+  "野":"A village 里 beside 予 — the open fields outside it.",
+  "菜":"Grass 艹 over a hand 爫 picking from a tree 木 — greens you pick: vegetables.",
+  "茶":"Grass 艹 over a person 人 under a tree 木 — tea leaves.",
+  "電":"Rain 雨 over a bolt of lightning — electricity.",
+  "食":"A lid 𠆢 over a full bowl — to eat.",
+  "飲":"Food 食 beside a mouth gaping open 欠 — to drink.",
+  "行":"A crossroads, drawn in halves — to go.",
+  "来":"Like a tree 木 with grain coming in on it — to come.",
+  "見":"An eye 目 on legs 儿 — to see.",
+  "読":"Words 言 beside 売, sell — words called out like a street seller: to read.",
+  "書":"A hand holding a brush 聿 over 日 — to write.",
+  "聞":"An ear 耳 at the gate 門 — to listen.",
+  "話":"Words 言 beside a tongue 舌 — to speak.",
+  "小":"A stroke with a small dot either side — small.",
+  "高":"A tall tower with a window — tall, and expensive.",
+  "安":"A woman 女 under a roof 宀 — at peace. Also cheap.",
+  "新":"A standing 立 tree 木 cut with an axe 斤 — freshly cut: new.",
+  "古":"Ten 十 over a mouth 口 — told down ten generations: old.",
+  "長":"Long hair flowing down — long.",
+  "早":"The sun 日 just over the cross 十 of the horizon — early.",
+  "春":"The sun 日 under sprouting plants — spring.",
+  "夏":"A figure dragging its feet 夂 in the heat — summer.",
+  "秋":"Grain 禾 beside fire 火 — burning the stubble after harvest: autumn.",
+  "冬":"Feet 夂 over two drops of ice — winter.",
+  "病":"The sickbed 疒 — illness.",
+  "院":"The hill 阝 beside 完, complete — an institution. In 病院, a hospital.",
+  "銀":"Metal 金 beside 艮 — silver.",
+  "図":"A frame 囗 around a drawing — map, plan.",
+  "館":"Food 食 beside 官, an official building — a hall where guests are fed.",
+  "会":"A lid 𠆢 over 云 — people coming together: to meet.",
+  "社":"The altar 礻 beside earth 土 — a shrine, and a company.",
+  "公":"八 opening up 厶, the private — what is open to all: public.",
+  "園":"A fence 囗 around a garden — park, garden.",
+  "港":"Water 氵 beside 巷, a lane — where the streets meet the water: port.",
+  "部":"A village 阝 on the right — a part, a section.",
+  "屋":"A body 尸 sheltering beside 至, arrive — a house, a room.",
+  "台":"A mouth 口 on a stand 厶 — a platform, a stand.",
+  "所":"A door 戸 and an axe 斤 — a place.",
+  "庭":"A roof 广 over 廷, a court — garden.",
+  "窓":"A hole 穴 over a heart 心 — the window.",
+  "鍵":"Metal 金 beside 建, build — a key.",
+  "椅":"A tree 木 beside 奇 — something wooden to sit on: chair.",
+  "子":"A baby wrapped up with its arms out — child. In 椅子 it just ends the word.",
+  "机":"Wood 木 beside 几, a small table — desk."
+};
 
 /* Katakana loanwords — where katakana pays off. Ordered by how often you meet them
    rather than by which characters they use: a loanword is shown with its reading and
@@ -3890,7 +4010,7 @@ function renderGloss(back){
       const det=document.createElement("div"); det.className="gl-det"; det.hidden=true;
       const gap=Math.max(0,(s.due||0)-(P.plays||0));
       const help=charHelp(it);
-      det.innerHTML=(ex?exHtml(it,ex)+wordMarksHtml(it)+"<br>":help?help:"")
+      det.innerHTML=(ex?exHtml(it,ex)+kanjiHtml(it)+wordMarksHtml(it)+"<br>":help?help:"")
         +"<i>"+(aidedOnly(id)?"comes back once you can read its katakana"
           :gap===0?"due now":"due in "+gap+(gap===1?" day":" days"))
         +" · box "+((s.box||0)+1)+" of "+IV.length+"</i>";
@@ -4244,13 +4364,20 @@ function wordMarks(text){
   });
   return out;
 }
+/* a kanji word's card names each of its kanji with its hint, where one is written */
+const kanjiHtml=it=>{
+  if(it.type!=="kanjiword"||typeof KANJI_HOOKS!=="object")return "";
+  const seen=new Set(), lines=[...it.face].filter(c=>KANJI_HOOKS[c]&&!seen.has(c)&&seen.add(c))
+    .map(c=>'<span class="tell kj"><b class="kc">'+esc(c)+'</b> '+esc(KANJI_HOOKS[c])+'</span>');
+  return lines.join("");
+};
 const wordMarksHtml=it=>it.type==="char"?"":marksHtml(wordMarks(it.kana||it.face));
 const marksHtml=lines=>lines.length?'<span class="tell"><b>Reading it.</b> '+esc(lines.join(" "))+'</span>':"";
 
 function paintEx(it){
   const ex=usageFor(it), help=charHelp(it);
   $("tEx").hidden=!ex&&!help;
-  $("tEx").innerHTML=ex?exHtml(it,ex)+wordMarksHtml(it):help;
+  $("tEx").innerHTML=ex?exHtml(it,ex)+kanjiHtml(it)+wordMarksHtml(it):help;
   return ex;
 }
 

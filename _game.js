@@ -521,7 +521,7 @@ function renderGloss(back){
       const det=document.createElement("div"); det.className="gl-det"; det.hidden=true;
       const gap=Math.max(0,(s.due||0)-(P.plays||0));
       const help=charHelp(it);
-      det.innerHTML=(ex?exHtml(it,ex)+wordMarksHtml(it)+"<br>":help?help:"")
+      det.innerHTML=(ex?exHtml(it,ex)+kanjiHtml(it)+wordMarksHtml(it)+"<br>":help?help:"")
         +"<i>"+(aidedOnly(id)?"comes back once you can read its katakana"
           :gap===0?"due now":"due in "+gap+(gap===1?" day":" days"))
         +" · box "+((s.box||0)+1)+" of "+IV.length+"</i>";
@@ -875,13 +875,20 @@ function wordMarks(text){
   });
   return out;
 }
+/* a kanji word's card names each of its kanji with its hint, where one is written */
+const kanjiHtml=it=>{
+  if(it.type!=="kanjiword"||typeof KANJI_HOOKS!=="object")return "";
+  const seen=new Set(), lines=[...it.face].filter(c=>KANJI_HOOKS[c]&&!seen.has(c)&&seen.add(c))
+    .map(c=>'<span class="tell kj"><b class="kc">'+esc(c)+'</b> '+esc(KANJI_HOOKS[c])+'</span>');
+  return lines.join("");
+};
 const wordMarksHtml=it=>it.type==="char"?"":marksHtml(wordMarks(it.kana||it.face));
 const marksHtml=lines=>lines.length?'<span class="tell"><b>Reading it.</b> '+esc(lines.join(" "))+'</span>':"";
 
 function paintEx(it){
   const ex=usageFor(it), help=charHelp(it);
   $("tEx").hidden=!ex&&!help;
-  $("tEx").innerHTML=ex?exHtml(it,ex)+wordMarksHtml(it):help;
+  $("tEx").innerHTML=ex?exHtml(it,ex)+kanjiHtml(it)+wordMarksHtml(it):help;
   return ex;
 }
 
