@@ -210,6 +210,18 @@ Rules that follow from the same review:
   is a poor guide to the sound, and the device voice was already there for round five.
   Never auto-play: a card that speaks by itself is a phone making noise on a train. No
   Japanese voice on the device, no buttons — `jaVoice()` decides, as it does for round five.
+- **A character card teaches the shape, not just names it.** It was the character, its
+  romaji and "the sound 'a'" — a shape to be remembered by staring. `KANA_HOOKS` gives all
+  92 a picture tying shape to sound, written for this app (none quoted from a course;
+  keep it that way); katakana lean on the hiragana taught the same day where the two are
+  related, since カ really is か without its spark. `TELL_APART` exists because the recall
+  round deliberately offers look-alikes as wrong answers (ツ against シ) and nothing taught
+  how to tell them apart — testing before teaching. Each entry is a **pair**, shown on a
+  character's card, look-again card and glossary entry once the other has been met, so a
+  note never names a character not yet taught; groups of three were split for that
+  reason. Every pair also joins `LOOKALIKE`, so what the cards teach is what gets asked.
+  The checker requires a hook for every character and only pairs of taught characters,
+  each named in its own note.
 - Sentence romaji comes from the sentence's own tiles (`sentRoma`), so は, へ and を are
   written wa, e and o exactly where they are particles. `romaOf()` was checked against
   all 415 stored readings with no mismatch; words with stored romaji use that instead.

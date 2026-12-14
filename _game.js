@@ -364,7 +364,9 @@ function clampAided(){
 const LOOKALIKE=[["ツ","シ","ソ","ン"],["あ","お","ぬ","め"],["ね","れ","わ","ゎ"],["は","ほ","ま"],
   ["き","さ","ち"],["る","ろ"],["ル","レ"],["ク","ケ","タ"],["コ","ユ","ヨ"],["フ","ワ","ウ"],
   ["チ","テ"],["ス","ヌ","ズ"],["い","り"],["く","へ"],["せ","ぜ"],["カ","力"],["ニ","コ"],
-  ["ハ","ヘ"],["マ","ム"],["ア","マ"],["オ","才"],["ヤ","セ"]];
+  ["ハ","ヘ"],["マ","ム"],["ア","マ"],["オ","才"],["ヤ","セ"]]
+  /* every group the cards teach to tell apart is also one the round may ask */
+  .concat(typeof TELL_APART==="object"?TELL_APART.map(t=>[...t[0]]):[]);
 /* the consonant and the vowel of a romaji syllable: ka -> k, a */
 const cons=r=>r.replace(/[aiueo]+$/,""), vow=r=>(r.match(/[aiueo]+$/)||[""])[0];
 /* Prefer what the learner has met: a word they have never seen is not a distractor,
@@ -518,7 +520,8 @@ function renderGloss(back){
       d.appendChild(a); d.appendChild(b);
       const det=document.createElement("div"); det.className="gl-det"; det.hidden=true;
       const gap=Math.max(0,(s.due||0)-(P.plays||0));
-      det.innerHTML=(ex?exHtml(it,ex)+"<br>":"")
+      const help=charHelp(it);
+      det.innerHTML=(ex?exHtml(it,ex)+"<br>":help?help:"")
         +"<i>"+(aidedOnly(id)?"comes back once you can read its katakana"
           :gap===0?"due now":"due in "+gap+(gap===1?" day":" days"))
         +" · box "+((s.box||0)+1)+" of "+IV.length+"</i>";
@@ -783,9 +786,7 @@ function teach(){
     /* First contact is the moment an example is worth most: the gloss says what the
        word points at, the sentence says what it does. Only the word streams have them,
        and only where one is written — no placeholder when there is none. */
-    const ex=usageFor(it);
-    $("tEx").hidden=!ex;
-    if(ex)$("tEx").innerHTML=exHtml(it,ex);
+    const ex=paintEx(it);
     paintSay(it,ex);
     /* Both directions, named. The round asks a character for its sound and then its
        sound for the character, and a word for its meaning and then its reading — and
@@ -801,6 +802,26 @@ function teach(){
     $("tNext").textContent=i<ids.length-1?"Next":"Try it";
     $("tNext").onclick=()=>{i++;one()};
   })();
+}
+
+/* ---- what a character card says ----
+   The hook ties the shape to the sound. The telling-apart lines are for the look-alikes
+   the recall round offers as wrong answers, and only for those already met: a line about
+   a character not yet taught would be a second lesson inside the first. */
+const charId=c=>(/[\u3040-\u309f]/.test(c)?"k":"t")+c;
+function charHelp(it){
+  if(it.type!=="char")return "";
+  const hook=(typeof KANA_HOOKS==="object"&&KANA_HOOKS[it.face])||"";
+  const tells=(typeof TELL_APART==="object"?TELL_APART:[])
+    .filter(t=>t[0].indexOf(it.face)>=0&&[...t[0]].some(c=>c!==it.face&&P.srs[charId(c)]))
+    .map(t=>'<span class="tell"><b>Telling apart.</b> '+esc(t[1])+'</span>');
+  return (hook?'<span class="hook">'+esc(hook)+'</span>':"")+tells.join("");
+}
+function paintEx(it){
+  const ex=usageFor(it), help=charHelp(it);
+  $("tEx").hidden=!ex&&!help;
+  $("tEx").innerHTML=ex?exHtml(it,ex):help;
+  return ex;
 }
 
 /* ---- hearing what is taught ----
@@ -831,9 +852,7 @@ function lookAgain(id,next,last){
   $("tSub").textContent=it.kana; $("tSub").hidden=!it.kana;
   $("tLat").textContent=it.romaji;
   $("tEn").innerHTML="<b>"+esc(it.en)+"</b>"+(it.note?" · "+esc(it.note):"");
-  const ex=usageFor(it);
-  $("tEx").hidden=!ex;
-  if(ex)$("tEx").innerHTML=exHtml(it,ex);
+  const ex=paintEx(it);
   paintSay(it,ex);
   $("tDirs").textContent=last
     ? "It comes back sooner than it would have, and it is in the list below."

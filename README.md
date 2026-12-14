@@ -45,6 +45,8 @@ you get each one right, and comes back if you start missing it. Every recall que
 an **I don't know — show me** button, which is always a better answer than a guess.
 Every new card, every missed one and every glossary entry has **▶ Hear it** and
 **▶ Sentence**, read by your phone's Japanese voice — only when you tap.
+Every character comes with a picture that ties its shape to its sound, and once you have
+met a look-alike — ツ and シ, あ and お — its card says how to tell the two apart.
 
 ## It teaches as fast as it can keep taught
 

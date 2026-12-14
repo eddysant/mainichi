@@ -37,7 +37,7 @@ function roma(k){
   return out;
 }
 const src=require("fs").readFileSync(require("path").join(__dirname,"..","content.js"),"utf8");
-eval(src+";global.W=WORDS;global.KW=KATA_WORDS;global.KA=KANA;global.KT=KATAKANA;global.GROUPS=GROUPS;global.CATEGORIES=CATEGORIES;global.USAGE=USAGE;global.ROLE_SAY=ROLE_SAY;global.PARTICLES=PARTICLES;global.ENDINGS=ENDINGS;global.SENTENCES=SENTENCES");
+eval(src+";global.W=WORDS;global.KW=KATA_WORDS;global.KA=KANA;global.KT=KATAKANA;global.GROUPS=GROUPS;global.CATEGORIES=CATEGORIES;global.USAGE=USAGE;global.ROLE_SAY=ROLE_SAY;global.PARTICLES=PARTICLES;global.ENDINGS=ENDINGS;global.SENTENCES=SENTENCES;global.KANA_HOOKS=KANA_HOOKS;global.TELL_APART=TELL_APART");
 const bad=[], dupK=new Map(), dupE=new Map();
 W.forEach((w,i)=>{
   const r=roma(w[1]);
@@ -64,6 +64,20 @@ const kwSeen=new Set();
 KW.forEach(w=>{
   if(kwSeen.has(w[0])) bad.push("duplicate loanword "+w[0]); else kwSeen.add(w[0]);
   if(!/^[\u30a0-\u30ff\u30fc]+$/.test(w[0])) bad.push("not katakana: "+w[0]);
+});
+
+/* every character card has a hook, and every telling-apart group names only characters
+   the curriculum teaches — a group with one member left would never show */
+const allChars=new Set(KA.concat(KT).map(k=>k[0]));
+allChars.forEach(c=>{ if(!KANA_HOOKS[c]) bad.push("no hook for "+c); });
+Object.keys(KANA_HOOKS).forEach(c=>{ if(!allChars.has(c)) bad.push("hook for "+c+", which is not taught"); });
+const tellSeen=new Set();
+TELL_APART.forEach(([g,note])=>{
+  const cs=[...g];
+  if(cs.length!==2) bad.push("telling-apart entry "+g+" is not a pair — a note naming a third character could name one not yet taught");
+  cs.forEach(c=>{ if(!allChars.has(c)) bad.push("telling-apart group "+g+" names "+c+", which is not taught") });
+  cs.forEach(c=>{ if(note.indexOf(c)<0) bad.push("telling-apart note for "+g+" never mentions "+c) });
+  if(tellSeen.has(g)) bad.push("duplicate telling-apart group "+g); tellSeen.add(g);
 });
 
 /* every grouping answer must be offerable, and every katakana clue teachable */
