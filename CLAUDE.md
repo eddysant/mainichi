@@ -507,7 +507,9 @@ surfaces identical. Moved 0.2.100 → 0.2.109 on 2026-12-08: no call or error co
 backend*), and `use()` may now take 60+ s to resolve `null` where no viewer answers,
 which the page already tolerates — nothing waits on it. The extracted `.d.ts` files get
 cleaned from `/private/tmp`; `describe_capabilities` with `types: true` (and the
-artifact's `slug`, for the pinned version) serves both sides of the diff.
+artifact's `slug`, for the pinned version) serves both sides of the diff. Moved 0.2.109 →
+0.2.110 on 2026-12-14: downloads types identical but for three CAD formats on the
+allowlist; the `db` and `user` guides describe the same calls.
 
 ## Offered and not accepted — do not build unprompted
 
