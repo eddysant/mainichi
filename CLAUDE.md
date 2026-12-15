@@ -237,11 +237,12 @@ Rules that follow from the same review:
   meaning (the word teaches the reading) and shows on word cards, look-again cards and the
   glossary. A part is named only where it really is in the character; otherwise the hint
   says what it *looks like*. There are 385 kanji, so they are written in curriculum order,
-  110 at a time being about what can be written carefully at once: the first batch
-  (2026-12-14) covers every kanji in the first 101 words. **`check-content.js` prints the
+  about a hundred at a time being what can be written carefully at once: batch one
+  (2026-12-14, 110 kanji) covers the first 101 words, batch two (same day, 88 more) the
+  first 200. **`check-content.js` prints the
   first word without full coverage — write the next batch well before a learner gets
-  there**, which at the documented pace (~195 items of all kinds by day 180) is most of a
-  year away. A missing hint shows nothing rather than a placeholder.
+  there**; at the documented pace (~195 items of all kinds by day 180) word 200 is well
+  over a year away. A missing hint shows nothing rather than a placeholder.
 - Sentence romaji comes from the sentence's own tiles (`sentRoma`), so は, へ and を are
   written wa, e and o exactly where they are particles. `romaOf()` was checked against
   all 415 stored readings with no mismatch; words with stored romaji use that instead.
